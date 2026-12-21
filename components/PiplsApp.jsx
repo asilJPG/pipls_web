@@ -831,7 +831,7 @@ function PieChart({ data, total, revenue, onSelectCategory }) {
   );
 }
 
-export default function PiplsApp() {
+export default function PiplsApp({ hubEnabled = false }) {
   const [loggedInUser, setLoggedInUser] = useState(null);
   const [loginCode, setLoginCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -912,19 +912,37 @@ export default function PiplsApp() {
 
   useEffect(() => {
     const saved = sessionStorage.getItem("user");
+    const fromHub = document.cookie.includes("pipls_hub=1");
+    const applyUser = (u) => {
+      const [baseRole, storeId] = String(u.role || "").split(":");
+      const parsedUser = { ...u, baseRole: baseRole || "", storeId: storeId || null };
+      setLoggedInUser(parsedUser);
+      sessionStorage.setItem("user", JSON.stringify(parsedUser));
+    };
+
     if (saved) {
       try {
         const u = JSON.parse(saved);
-        const rawRole = u.role || "";
-        const [baseRole, storeId] = rawRole.split(":");
-        setLoggedInUser({
-          ...u,
-          baseRole: baseRole || "",
-          storeId: storeId || null,
-        });
+        const [baseRole, storeId] = String(u.role || "").split(":");
+        setLoggedInUser({ ...u, baseRole: baseRole || "", storeId: storeId || null });
       } catch (_e) {
         sessionStorage.removeItem("user");
       }
+    }
+
+    // Профиль из sessionStorage ничего не доказывает: после входа через хаб и при уже
+    // сохранённом пользователе берём актуальные данные у сервера (роль, имя, действующая сессия).
+    if (saved || fromHub) {
+      fetch("/api/iiko/me", { cache: "no-store" })
+        .then(async (r) => (r.ok ? (await r.json()).user : null))
+        .then((u) => {
+          if (u) applyUser(u);
+          else {
+            sessionStorage.removeItem("user");
+            setLoggedInUser(null);
+          }
+        })
+        .catch((err) => console.error("Session check failed:", err));
     }
   }, []);
 
@@ -1556,6 +1574,29 @@ export default function PiplsApp() {
               </svg>
               Войти по FaceID / TouchID
             </button>
+            {hubEnabled && (
+              <a
+                href="/api/hub/start"
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  padding: "14px 16px",
+                  borderRadius: 12,
+                  border: "1px solid var(--border-color)",
+                  background: "var(--bg-input)",
+                  color: "var(--text-main)",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  textDecoration: "none",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginTop: 10,
+                }}
+              >
+                Войти через Lokma Hub
+              </a>
+            )}
           </form>
         </div>
       </div>

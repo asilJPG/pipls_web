@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifySessionToken } from "./lib/auth.js";
+import { validateHubSession } from "./lib/hub-session.js";
 
 export async function middleware(request) {
   const path = request.nextUrl.pathname;
@@ -23,6 +24,20 @@ export async function middleware(request) {
         { success: false, error: "Unauthorized: Session expired or invalid" },
         { status: 401 }
       );
+    }
+
+    // Вход через хаб: срок и статус проверяются на каждом защищённом запросе, старая cookie их не обходит.
+    if (user.src === "hub") {
+      const check = await validateHubSession({ hsid: user.hsid, userId: user.id, method: request.method });
+      if (!check.ok) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: check.status === 503 ? "Хаб недоступен, повторите позже" : "Unauthorized: Session expired or invalid",
+          },
+          { status: check.status, headers: { "Cache-Control": "no-store" } }
+        );
+      }
     }
 
     // Forward verified user details as headers

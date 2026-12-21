@@ -5,7 +5,8 @@
 	"scripts": {
 		"dev": "next dev",
 		"build": "next build",
-		"start": "next start -p ${PORT:-3000}"
+		"start": "next start -p ${PORT:-3000}",
+		"test": "node --test tests/*.test.mjs"
 	},
 	"dependencies": {
 		"@simplewebauthn/browser": "^13.3.0",

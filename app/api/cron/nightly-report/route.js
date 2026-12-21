@@ -24,16 +24,7 @@ async function handle(request) {
 
   try {
     const report = await buildNightlyReport();
-    const joined = `${report.cash}\n\n━━━━━━━━━━━━━━━━━━━━\n\n${report.top}`;
-
-    let sent;
-    if (joined.length <= 4000) {
-      sent = await sendTelegramText(chatId, joined, botToken);
-    } else {
-      const okCash = await sendTelegramText(chatId, report.cash, botToken);
-      const okTop = await sendTelegramText(chatId, report.top, botToken);
-      sent = okCash && okTop;
-    }
+    const sent = await sendTelegramText(chatId, report.cash, botToken);
     return Response.json({ success: sent, date: report.date, attempts: report.attempts });
   } catch (e) {
     console.error("[nightly]", e.message);

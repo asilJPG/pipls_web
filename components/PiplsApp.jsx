@@ -925,21 +925,6 @@ export default function PiplsApp() {
       } catch (_e) {
         sessionStorage.removeItem("user");
       }
-      return;
-    }
-    // Вход через Lokma Hub: сервер уже создал сессию и выставил метку, один раз
-    // забираем пользователя у сервера (токен и данные в адрес не попадают).
-    if (document.cookie.includes("pipls_sso_pending=1")) {
-      fetch("/api/sso/session", { cache: "no-store" })
-        .then((r) => r.json())
-        .then((d) => {
-          if (!d?.user) return;
-          const [baseRole, storeId] = String(d.user.role || "").split(":");
-          const parsedUser = { ...d.user, baseRole: baseRole || "", storeId: storeId || null };
-          setLoggedInUser(parsedUser);
-          sessionStorage.setItem("user", JSON.stringify(parsedUser));
-        })
-        .catch((err) => console.error("SSO restore failed:", err));
     }
   }, []);
 
